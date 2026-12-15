@@ -8,10 +8,10 @@ Applies to the tdesktop-<version>-full release tarball:
 patch -Np1 -i wayland-notifications.patch
 
 diff --git a/Telegram/CMakeLists.txt b/Telegram/CMakeLists.txt
-index bd2a92d..69ef0c9 100644
+index 23a1a10..8512e15 100644
 --- a/Telegram/CMakeLists.txt
 +++ b/Telegram/CMakeLists.txt
-@@ -2376,6 +2376,21 @@ else()
+@@ -3160,6 +3160,21 @@ else()
          qrc/telegram/bot_webview_shell.qrc
      )
  
@@ -34,10 +34,10 @@ index bd2a92d..69ef0c9 100644
      generate_dbus(Telegram org.freedesktop.portal. XdpBackground ${third_party_loc}/xdg-desktop-portal/data/org.freedesktop.portal.Background.xml)
      generate_dbus(Telegram org.freedesktop.portal. FlatpakPortal ${src_loc}/platform/linux/org.freedesktop.portal.Flatpak.xml)
 diff --git a/Telegram/SourceFiles/platform/linux/notifications_manager_linux.cpp b/Telegram/SourceFiles/platform/linux/notifications_manager_linux.cpp
-index a229510..9748a47 100644
+index 6d2c96d..3ac6f99 100644
 --- a/Telegram/SourceFiles/platform/linux/notifications_manager_linux.cpp
 +++ b/Telegram/SourceFiles/platform/linux/notifications_manager_linux.cpp
-@@ -29,11 +29,20 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+@@ -33,11 +33,20 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
  #include <QtCore/QBuffer>
  #include <QtCore/QVersionNumber>
  #include <QtGui/QGuiApplication>
@@ -58,8 +58,8 @@ index a229510..9748a47 100644
  #include <dlfcn.h>
  
  namespace Platform {
-@@ -150,6 +159,68 @@ bool UseGNotification() {
- 	return KSandbox::isFlatpak() && !ServiceRegistered;
+@@ -162,6 +171,68 @@ bool UseGNotification() {
+ 		|| (group && group->screenSharingWithAudio());
  }
  
 +
@@ -127,7 +127,7 @@ index a229510..9748a47 100644
  } // namespace
  
  class Manager::Private : public base::has_weak_ptr {
-@@ -205,6 +276,77 @@ bool WaitForInputForCustom() {
+@@ -221,6 +292,77 @@ bool WaitForInputForCustom() {
  	return true;
  }
  
@@ -205,7 +205,7 @@ index a229510..9748a47 100644
  bool Supported() {
  	return ServiceRegistered || UseGNotification();
  }
-@@ -212,7 +354,8 @@ bool Supported() {
+@@ -228,7 +370,8 @@ bool Supported() {
  bool Enforced() {
  	// Wayland doesn't support positioning
  	// and custom notifications don't work here
@@ -216,10 +216,10 @@ index a229510..9748a47 100644
  }
  
 diff --git a/Telegram/SourceFiles/platform/mac/notifications_manager_mac.mm b/Telegram/SourceFiles/platform/mac/notifications_manager_mac.mm
-index 23b9447..2fbe2ae 100644
+index 9cbb193..0160e2f 100644
 --- a/Telegram/SourceFiles/platform/mac/notifications_manager_mac.mm
 +++ b/Telegram/SourceFiles/platform/mac/notifications_manager_mac.mm
-@@ -223,6 +223,16 @@ bool WaitForInputForCustom() {
+@@ -201,6 +201,16 @@ bool WaitForInputForCustom() {
  	return true;
  }
  
@@ -237,7 +237,7 @@ index 23b9447..2fbe2ae 100644
  	return true;
  }
 diff --git a/Telegram/SourceFiles/platform/platform_notifications_manager.h b/Telegram/SourceFiles/platform/platform_notifications_manager.h
-index da41f60..f70f511 100644
+index 40dada7..f6e73ba 100644
 --- a/Telegram/SourceFiles/platform/platform_notifications_manager.h
 +++ b/Telegram/SourceFiles/platform/platform_notifications_manager.h
 @@ -17,6 +17,15 @@ void MaybePlaySoundForCustom(Fn<void()> playSound);
@@ -257,10 +257,10 @@ index da41f60..f70f511 100644
  [[nodiscard]] bool Enforced();
  [[nodiscard]] bool ByDefault();
 diff --git a/Telegram/SourceFiles/platform/win/notifications_manager_win.cpp b/Telegram/SourceFiles/platform/win/notifications_manager_win.cpp
-index c3f36b5..a6d8dbc 100644
+index 9fabd77..545dc38 100644
 --- a/Telegram/SourceFiles/platform/win/notifications_manager_win.cpp
 +++ b/Telegram/SourceFiles/platform/win/notifications_manager_win.cpp
-@@ -400,6 +400,16 @@ bool WaitForInputForCustom() {
+@@ -462,6 +462,16 @@ bool WaitForInputForCustom() {
  	return UserNotificationState != QUNS_BUSY;
  }
  
@@ -278,10 +278,10 @@ index c3f36b5..a6d8dbc 100644
  	if (!Checked) {
  		Checked = true;
 diff --git a/Telegram/SourceFiles/settings/sections/settings_notifications.cpp b/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
-index a16c3ee..b552f94 100644
+index cc65315..53922d1 100644
 --- a/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
 +++ b/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
-@@ -77,7 +77,11 @@ int CurrentNotificationsCount() {
+@@ -80,7 +80,11 @@ int CurrentNotificationsCount() {
  
  class NotificationsCount::SampleWidget : public QWidget {
  public:
@@ -294,7 +294,7 @@ index a16c3ee..b552f94 100644
  
  	void detach();
  	void showFast();
-@@ -89,6 +93,7 @@ protected:
+@@ -92,6 +96,7 @@ protected:
  private:
  	void startAnimation();
  	void animationCallback();
@@ -302,7 +302,7 @@ index a16c3ee..b552f94 100644
  
  	NotificationsCount *_owner;
  	QPixmap _cache;
-@@ -575,8 +580,11 @@ void NotificationsCount::setOverCorner(ScreenCorner corner) {
+@@ -606,8 +611,11 @@ void NotificationsCount::setOverCorner(ScreenCorner corner) {
  		auto sampleLeft = (isLeft == rtl()) ? (r.x() + r.width() - st::notifyWidth - st::notifyDeltaX) : (r.x() + st::notifyDeltaX);
  		auto sampleTop = isTop ? (r.y() + st::notifyDeltaY) : (r.y() + r.height() - st::notifyDeltaY - st::notifyMinHeight);
  		for (int i = samplesLeave; i != samplesNeeded; ++i) {
@@ -316,7 +316,7 @@ index a16c3ee..b552f94 100644
  			widget->showFast();
  			samples.push_back(widget.release());
  		}
-@@ -636,7 +644,9 @@ NotificationsCount::~NotificationsCount() {
+@@ -667,7 +675,9 @@ NotificationsCount::~NotificationsCount() {
  
  NotificationsCount::SampleWidget::SampleWidget(
  	NotificationsCount *owner,
@@ -327,7 +327,7 @@ index a16c3ee..b552f94 100644
  : _owner(owner)
  , _cache(cache) {
  	setFixedSize(
-@@ -652,10 +662,23 @@ NotificationsCount::SampleWidget::SampleWidget(
+@@ -683,10 +693,23 @@ NotificationsCount::SampleWidget::SampleWidget(
  	setAttribute(Qt::WA_TransparentForMouseEvents);
  	setAttribute(Qt::WA_OpaquePaintEvent);
  
@@ -352,7 +352,7 @@ index a16c3ee..b552f94 100644
  void NotificationsCount::SampleWidget::detach() {
  	_owner = nullptr;
  	hideFast();
-@@ -685,7 +708,7 @@ void NotificationsCount::SampleWidget::startAnimation() {
+@@ -716,7 +739,7 @@ void NotificationsCount::SampleWidget::startAnimation() {
  }
  
  void NotificationsCount::SampleWidget::animationCallback() {
@@ -362,18 +362,18 @@ index a16c3ee..b552f94 100644
  		if (_owner) {
  			_owner->removeSample(this);
 diff --git a/Telegram/SourceFiles/window/notifications_manager_default.cpp b/Telegram/SourceFiles/window/notifications_manager_default.cpp
-index 12f5bf9..acfc3d2 100644
+index ba9e0ab..ff79292 100644
 --- a/Telegram/SourceFiles/window/notifications_manager_default.cpp
 +++ b/Telegram/SourceFiles/window/notifications_manager_default.cpp
-@@ -37,6 +37,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
- #include "history/history.h"
- #include "history/history_item.h"
- #include "history/view/history_view_item_preview.h"
+@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "window/notifications_manager_default.h"
+ 
 +#include "base/platform/base_platform_info.h"
  #include "base/platform/base_platform_last_input.h"
  #include "base/call_delayed.h"
- #include "styles/style_dialogs.h"
-@@ -494,7 +495,7 @@ Widget::Widget(
+ #include "base/qt_signal_producer.h"
+@@ -525,7 +526,7 @@ Widget::Widget(
  , _shiftAnimation([=](crl::time now) {
  	return shiftAnimationCallback(now);
  }) {
@@ -382,7 +382,7 @@ index 12f5bf9..acfc3d2 100644
  
  	setWindowFlags(Qt::WindowFlags(Qt::FramelessWindowHint)
  		| Qt::WindowStaysOnTopHint
-@@ -505,6 +506,9 @@ Widget::Widget(
+@@ -536,6 +537,9 @@ Widget::Widget(
  	setAttribute(Qt::WA_OpaquePaintEvent);
  
  	Ui::Platform::InitOnTopPanel(this);
@@ -392,7 +392,7 @@ index 12f5bf9..acfc3d2 100644
  
  	_a_opacity.start([this] { opacityAnimationCallback(); }, 0., 1., st::notifyFastAnim);
  }
-@@ -576,7 +580,14 @@ void Widget::hideAnimated(float64 duration, const anim::transition &func) {
+@@ -607,7 +611,14 @@ void Widget::hideAnimated(float64 duration, const anim::transition &func) {
  }
  
  void Widget::updateOpacity() {
@@ -408,7 +408,7 @@ index 12f5bf9..acfc3d2 100644
  }
  
  void Widget::changeShift(int top) {
-@@ -598,18 +609,25 @@ void Widget::addToHeight(int add) {
+@@ -629,18 +640,25 @@ void Widget::addToHeight(int add) {
  }
  
  void Widget::updateGeometry(int x, int y, int width, int height) {
@@ -436,7 +436,7 @@ index 12f5bf9..acfc3d2 100644
  }
  
  QPoint Widget::computePosition(int height) const {
-@@ -1096,6 +1114,7 @@ void Notification::showReplyField() {
+@@ -1142,6 +1160,7 @@ void Notification::showReplyField() {
  		return;
  	}
  	raise();
@@ -445,10 +445,10 @@ index 12f5bf9..acfc3d2 100644
  
  	if (_replyArea) {
 diff --git a/Telegram/SourceFiles/window/notifications_manager_default.h b/Telegram/SourceFiles/window/notifications_manager_default.h
-index 7a23561..119377d 100644
+index 4f6ef7d..5da0d2c 100644
 --- a/Telegram/SourceFiles/window/notifications_manager_default.h
 +++ b/Telegram/SourceFiles/window/notifications_manager_default.h
-@@ -174,6 +174,8 @@ protected:
+@@ -176,6 +176,8 @@ protected:
  private:
  	void opacityAnimationCallback();
  	void moveByShift();

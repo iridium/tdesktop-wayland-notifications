@@ -4,3 +4,12 @@ pkg/
 *.pkg.tar.*
 td/
 wallet-engine.patch
+tg_owt/
+libyuv/
+sframe/
+tlottie/
+wallet-engine/
+tinyasr/
+tinylid/
+tmath/
+tmarkdown/

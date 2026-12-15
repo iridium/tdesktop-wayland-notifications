@@ -3,10 +3,18 @@
 
 pkgname=telegram-desktop-wayland-notifications
 _pkgname=telegram-desktop
-pkgver=7.4.6
-_td_commit=c15d3f5a5de6e3ba5839822c451152e5e18bb700
-_wallet_engine_ver=0.0.7
-pkgrel=3
+pkgver=7.5.2
+# Pinned commits can be found in snap/snapcraft.yaml:
+# https://github.com/telegramdesktop/tdesktop/blob/dev/snap/snapcraft.yaml
+_td_commit=d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+_tg_owt_commit=3c0cd50d09e268004a9b83702692760da415e3e4
+_tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
+_wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
+_tinyasr_commit=e034289132667fa8e87dd8d474a4dc59d447b2dc
+_tinylid_commit=dc720ee2289ff0cbf5959a888294be1b928ac072
+_tmath_commit=07d318749f99f6fb876d94191fb816595eb32eb3
+_tmarkdown_commit=dd7cf4866be733acc1e22becc257143f4720c198
+pkgrel=2
 pkgdesc='Official Telegram Desktop client, with an LLM-written patch for Telegram-style notifications on Wayland'
 arch=('x86_64')
 url="https://github.com/iridium/tdesktop-wayland-notifications"
@@ -22,6 +30,8 @@ depends=(
   'hunspell'
   'kcoreaddons'
   'libavif'
+  'libdispatch'
+  'libdrm' # libdrm is dynamically loaded via dlopen by tg_owt
   'libfido2'
   'libgcc'
   'libheif'
@@ -48,13 +58,14 @@ depends=(
   'opus'
   'pango'
   'pipewire'
+  'qrcodegencpp-cmake'
   'qt6-base'
   'qt6-declarative'
   'qt6-imageformats'
   'qt6-svg'
   'qt6-wayland'
   'rnnoise'
-  'tlottie'
+  'ttf-opensans'
   'xxhash'
   'zlib'
   'layer-shell-qt'
@@ -68,16 +79,18 @@ makedepends=(
   'git'
   'glib2-devel'
   'gobject-introspection'
-  'just'
-  'qt6-shadertools'
   'gperf'
-  'libtg_owt'
+  'libepoxy'
+  'libva'
   'microsoft-gsl'
   'ninja'
+  'protobuf'
   'python'
+  'qt6-shadertools'
   'range-v3'
   'tl-expected'
   'vulkan-headers'
+  'yasm'
 )
 provides=("${_pkgname}=${pkgver}")
 conflicts=("${_pkgname}")
@@ -92,58 +105,123 @@ optdepends=(
 source=(
   "https://github.com/telegramdesktop/tdesktop/releases/download/v${pkgver}/tdesktop-${pkgver}-full.tar.gz"
   "git+https://github.com/tdlib/td.git#commit=${_td_commit}"
-  # We're vendoring wallet-engine because tdesktop requires a massive patch against it.
-  wallet-engine-${_wallet_engine_ver}.tar.gz::https://github.com/i582/wallet-engine/archive/refs/tags/v${_wallet_engine_ver}.tar.gz
-  https://github.com/desktop-app/patches/raw/refs/heads/master/wallet-engine.patch
+  # tg_owt and its submodules
+  "git+https://github.com/desktop-app/tg_owt.git#commit=${_tg_owt_commit}"
+  "git+https://gitlab.com/chromiumsrc/libyuv.git"
+  "git+https://github.com/cisco/sframe.git"
+  # Upstream combines all Rust dependencies into a single static archive
+  "git+https://github.com/dkaraush/tlottie.git#commit=${_tlottie_commit}"
+  "git+https://github.com/i582/wallet-engine.git#commit=${_wallet_engine_commit}"
+  "git+https://github.com/dkaraush/tinyasr.git#commit=${_tinyasr_commit}"
+  "git+https://github.com/dkaraush/tinylid.git#commit=${_tinylid_commit}"
+  "git+https://github.com/desktop-app/tmath.git#commit=${_tmath_commit}"
+  "git+https://github.com/desktop-app/tmarkdown.git#commit=${_tmarkdown_commit}"
+  # Crate entry point from the tdesktop_rust part in snap/snapcraft.yaml
+  "tdesktop-rust.lib.rs"
   "wayland-notifications.patch"
 )
-sha512sums=('26b4ec54c7508d17806e0579cc4a641179d0957b4dfcdbdb02980f3d1dc46f3dab89756d0ff91fe4d78b70fb1c88e5a961434b22897ffdefde863f09f150d485'
-            'dd4741b3621c5e76ba7c9eee44ffd41b1e6b6c24fdb19988efd780d307aff79a9dcfd710be9ad63db6857cbbd71c273c54d82be524a5326fc22f1233d9eb6ca2'
-            'f1a38de20459c5b780c98aaab037fdf34357980e7f3b93c4b523636d016ca4ffc9d9679c2ee4a246b138ef0474b8190d2db1874b204c006b0f30b3c950c62ff6'
-            '02a56630652d9fbf80a78a4aba46d64a6a32cc9768dab8465a5ede75686895d10716b9ade03957eefdbec50abb4d93788352bf507f782a7e9b9f890ff2eca91d'
-            '71536c7936902c49487acf686fc9a8e13803e3202caf5aa472d2b0de82a5951ce8df37ec917e16770bb40f50defdb85377f39ce8b3018cd71d668364981b3e9b')
+sha512sums=('495569bb44931f69f6f84621dead3e5a3462b595b1e57b536a7ae7535d18af4b8251445ca5b5c7fbed7fd9b2627565d82466eb5a27510a96e9f919b9945eb01a'
+            'b224a8488ce904af4c9aa03384878811af2fb779aee2bd7daa76acbd3adfd5e0688340e4eea619f069c324397dc0422002526b2f9445c9f3bc0344c767fbbd54'
+            'fd557b4b0d617c7a63ef036c05a024357792ae48ac0d9706876c2f348d570f5016d609593e073ee64f371295957bcd0f83d2013f139dd7d2605e075cc0e23847'
+            'SKIP'
+            'SKIP'
+            'a7314f2d08e5a18e83f2d152f7b16f2279e8f43e5825b70f789cd3212d9455067251503dd18c9ae95a6a5ef764467a02aa1b177d196229ed4c9122669c0f95e1'
+            '65bcdd86fa48896d4640f813c6e363b96310396ccb14db80539b4eefabe554c732e8771dec25a11b08382a4cd974d04d57e940c887d8e6497c9354edfe2e2f41'
+            '412b129e16e9c3eea91d542fc10f8b448a5a733df8fc82f17a9e502dfdd7bd95c0a12dfa6fb1447aec31ff4b440ff0757bf9f01f0351279b2aeeb5ddf9de2be7'
+            'd1470cce77a8c4d3260e0800b256b9f10a2195fe3804fcc3403e11b3abb6303c5c659104d15cbeebc1f2d91d496732af776f5374ed73b779db06110673f8648e'
+            '2517312b5a11bd147b3f17e115cbd28568aed1a1e3575f528f23077b143f94afbabd093828ef9e60c7ad0232ad5961d38eefc32ab62cb81c5980d217194e1b2c'
+            '2572fc73e83e1eabc0fa96d3784173898f93ee69fcb0c236e9d154b36b9d76c89eb56e0579e937efac3f60bb162f3ab279eae4e07833b5207b62f8a88a7a8567'
+            'd495686b7993dbc3f92de5e0198d06d5248d987c4580f9814bb784a6593cd2ec1447e735472ed0ef80371a25f405ca4aa6fa8825721ffb89472fec704b1ad05b'
+            '87f0826b5b33b643b98759487a99b3bf743534b505406b3d12bd60ba4ef3fa6cb83ab34953be107f34562078b2f40795b0fa9f43ee2469289e2dbf2a8801b824')
 
 prepare() {
   patch -Np1 -d "tdesktop-${pkgver}-full" -i "${srcdir}/wayland-notifications.patch"
 
-  cd wallet-engine-${_wallet_engine_ver}
-  patch -Np1 -i "$srcdir"/wallet-engine.patch
+  local _patches="$srcdir/tdesktop-$pkgver-full/Telegram/ThirdParty/patches"
+
+  cd "$srcdir/tg_owt"
+  git rm src/third_party/{abseil-cpp,libsrtp}
+
+  git submodule init
+  git submodule set-url src/third_party/libyuv "$srcdir/libyuv"
+  git submodule set-url src/third_party/sframe/src "$srcdir/sframe"
+  git -c protocol.file.allow=always submodule update
+
+  # Telegram's wallet bindings depend on the patched wallet-engine API
+  patch -d "$srcdir/wallet-engine" -Np1 -i "$_patches/wallet-engine.patch"
+  cargo fetch --locked --manifest-path "$srcdir/wallet-engine/bindgen/cpp/bindgen/Cargo.toml" --target host-tuple
+
+  install -Dm644 "$_patches"/tdesktop_rust/Cargo.{toml,lock} -t "$srcdir/tdesktop_rust/"
+  install -Dm644 "$srcdir/tdesktop-rust.lib.rs" "$srcdir/tdesktop_rust/src/lib.rs"
+
+  cd "$srcdir/tdesktop_rust"
+  cargo fetch --locked --target host-tuple
+}
+
+_build_tdesktop_rust() {
+  # Build unified tdesktop_rust archive
+  # Refer to upstream's tdesktop_rust part in snap/snapcraft.yaml
+  cd "$srcdir/tdesktop_rust"
+  export CARGO_PROFILE_RELEASE_LTO=true
+  export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+  cargo rustc --frozen --lib --release --crate-type staticlib,cdylib
+  install -Dm644 target/release/libtdesktop_rust.a -t install/lib/
+  install -Dm644 ../tlottie/include/tlottie.h -t install/include/tlottie/
+  install -Dm644 ../tinyasr/include/tinyasr.h -t install/include/tinyasr/
+  install -Dm644 ../tinylid/include/tinylid.h -t install/include/tinylid/
+  install -Dm644 ../tmath/include/tmath.h -t install/include/tmath/
+  cp -r ../tmath/replay/. install/include/tmath/
+  install -Dm644 ../tmarkdown/include/tmarkdown.h -t install/include/tmarkdown/
+  install -d install/include/wallet_engine
+  cargo run --frozen --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
+    --library --out-dir install/include/wallet_engine \
+    target/release/libtdesktop_rust.so
+}
+
+_build_td() {
+  cmake -S "$srcdir/td" -B "$srcdir/td/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/td/install" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -Wno-dev \
+    -DTD_E2E_ONLY=ON
+  cmake --build "$srcdir/td/build"
+  cmake --install "$srcdir/td/build"
+}
+
+_build_tg_owt() {
+  # Upstream stated that only static builds are really supported so that's what we'll do.
+  # https://github.com/desktop-app/tg_owt/issues/75#issuecomment-992061171
+  cmake -S "$srcdir/tg_owt" -B "$srcdir/tg_owt/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/tg_owt/install" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DBUILD_SHARED_LIBS=OFF
+  cmake --build "$srcdir/tg_owt/build"
+  cmake --install "$srcdir/tg_owt/build"
 }
 
 build() {
-  # Build wallet-engine
-  cd wallet-engine-${_wallet_engine_ver}
-  just build
-  just bindings-cpp
-  install -Dm644 target/release/libwallet_engine.a -t install/lib/
-  install -Dm644 bindings/cpp-experimental/* -t install/include/wallet_engine/
-  cd ..
-
-  # Build td
-  cmake -S td -B td/build \
-    -DCMAKE_BUILD_TYPE=None \
-    -DCMAKE_INSTALL_PREFIX="$PWD/td/install" \
-    -Wno-dev \
-    -DTD_E2E_ONLY=ON
-  cmake --build td/build
-  cmake --install td/build
-
-  # Build tdesktop
+  _build_tdesktop_rust
+  _build_td
+  _build_tg_owt
 
   # Turns out we're allowed to use the official API key that telegram uses for
   # their snap builds:
   # https://github.com/telegramdesktop/tdesktop/blob/8fab9167beb2407c1153930ed03a4badd0c2b59f/snap/snapcraft.yaml#L87-L88
   # Thanks @primeos!
-  cmake -B build -S tdesktop-$pkgver-full -G Ninja \
+  cmake -S "$srcdir/tdesktop-$pkgver-full" -B "$srcdir/build" -G Ninja \
     -DCMAKE_VERBOSE_MAKEFILE=ON \
-    -DCMAKE_INSTALL_PREFIX="/usr" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBEXECDIR=lib \
-    -Dtde2e_DIR="$PWD/td/install/lib/cmake/tde2e" \
-    -DCMAKE_PREFIX_PATH="$PWD/wallet-engine-${_wallet_engine_ver}/install" \
+    -Dtde2e_DIR="$srcdir/td/install/lib/cmake/tde2e" \
+    -Dtg_owt_DIR="$srcdir/tg_owt/install/lib/cmake/tg_owt" \
+    -DCMAKE_PREFIX_PATH="$srcdir/tdesktop_rust/install" \
     -DCMAKE_BUILD_TYPE=None \
+    -DDESKTOP_APP_USE_PACKAGED_FONTS=ON \
     -DTDESKTOP_API_ID=611335 \
     -DTDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c
-  cmake --build build
+  cmake --build "$srcdir/build"
 }
 
 package() {
