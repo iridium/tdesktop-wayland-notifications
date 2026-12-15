@@ -3,7 +3,8 @@
 
 When Arch moves to a new tdesktop release (or changes its PKGBUILD), check
 that our patch still applies to the release tarball and regenerate our
-PKGBUILD from Arch's, with our changes applied on top.
+PKGBUILD from Arch's, with our changes applied on top. Files that Arch's
+PKGBUILD takes from its own packaging repo are copied here too.
 
 Writes `result=uptodate|updated|conflict|manual`, `version=...` and, for
 `manual`, `reason=...` to $GITHUB_OUTPUT (or prints them when run locally).
@@ -15,12 +16,14 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 
-ARCH_PKGBUILD = (
+ARCH_REPO = (
     "https://gitlab.archlinux.org/archlinux/packaging/packages/"
-    "telegram-desktop/-/raw/main/PKGBUILD"
+    "telegram-desktop/-/raw/main/"
 )
+ARCH_PKGBUILD = ARCH_REPO + "PKGBUILD"
 TARBALL = (
     "https://github.com/telegramdesktop/tdesktop/releases/download/"
     "v{0}/tdesktop-{0}-full.tar.gz"
@@ -144,6 +147,43 @@ def make_pkgbuild(arch, patch_sum):
     return text
 
 
+def local_sources(arch):
+    """Names of the sources Arch's PKGBUILD takes from its packaging repo."""
+    match = re.search(r"^source=\((.*?)^\)", arch, re.M | re.S)
+    if not match:
+        raise Manual("`source` not found in Arch's PKGBUILD")
+    names = []
+    for line in match.group(1).splitlines():
+        entry = line.strip().strip("'\"")
+        if not entry or entry.startswith("#") or "://" in entry:
+            continue
+        # These names become paths in this repo, so only plain file names.
+        if not re.fullmatch(r"[A-Za-z0-9_+-][A-Za-z0-9._+-]*", entry):
+            raise Manual(f"can't tell what the source `{entry}` is")
+        names.append(entry)
+    return names
+
+
+def fetch_local_sources(arch):
+    """Returns {name: content} for Arch's local sources."""
+    files = {}
+    for name in local_sources(arch):
+        try:
+            with urllib.request.urlopen(ARCH_REPO + name) as response:
+                files[name] = response.read()
+        except urllib.error.URLError as e:
+            raise Manual(f"couldn't download Arch's `{name}`: {e}")
+    return files
+
+
+def read_bytes(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
 def patch_applies(version):
     with tempfile.TemporaryDirectory() as tmp:
         archive = os.path.join(tmp, "src.tar.gz")
@@ -172,11 +212,17 @@ def main():
     version = "unknown"
     try:
         version = field(arch, "pkgver")
+        files = fetch_local_sources(arch)
         updated = make_pkgbuild(arch, patch_sum)
     except Manual as e:
         output(result="manual", version=version, reason=str(e))
         return
-    if updated == ours:
+    changed_files = {
+        name: content
+        for name, content in files.items()
+        if read_bytes(name) != content
+    }
+    if updated == ours and not changed_files:
         output(result="uptodate", version=version)
         return
 
@@ -189,6 +235,9 @@ def main():
 
     with open("PKGBUILD", "w") as f:
         f.write(updated)
+    for name, content in changed_files.items():
+        with open(name, "wb") as f:
+            f.write(content)
 
     with open("README.md") as f:
         readme = f.read()

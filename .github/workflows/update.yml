@@ -24,7 +24,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Update to ${{ steps.check.outputs.version }}"
+          git add -A
+          git commit -m "Update to ${{ steps.check.outputs.version }}"
           git push
 
       - name: Report problem
